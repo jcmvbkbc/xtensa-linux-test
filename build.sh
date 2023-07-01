@@ -30,6 +30,7 @@ EOF
 }
 
 declare -a make_args make_target pass_args
+declare -A RESULTS
 
 while : ; do
 	case "$1" in
@@ -98,28 +99,43 @@ for CONFIG in "$@" ; do
 	rm -f "$LOG_BASE"/{BUILD,OK,FAIL}"-$CONFIG"
 done
 
-for CONFIG in "$@" ; do
-	O="$O_BASE/$CONFIG"
-	CORE=${CONFIG/*-/}
-	export CROSS_COMPILE=$(readlink -f "toolchains/build-$CORE/root/bin/xtensa-$CORE-elf-")
-	[ -z "$force" ] || rm -rf "$O"
-	mkdir -p "$O"
-	[ -n "$reconfigure" ] && template="$CONFIG"
-	if [ -n "$template" ] ; then
-		[ -f "$template" ] && cp "$template" "$O/.config" || make -C "$SRC" O="$O" "${pass_args[@]}" "$template"
-		[ -n "$interactive" ] && make -C "$SRC" O="$O" menuconfig
-		cp "$O/.config" "$CONFIG"
-	else
-		[ -f "$O/.config" ] || cp "$CONFIG" "$O/.config"
-		make -C "$SRC" O="$O" oldconfig
-	fi
-	[ -z "$config_only" ] || continue
-	make -C "$SRC" ${make_args[@]} O="$O" "${pass_args[@]}" ${make_target[@]} 2>&1 | tee "$O/build.log" "$LOG_BASE/BUILD-$CONFIG"
-	RC=${PIPESTATUS[0]}
-	if [ $RC = 0 ] ; then
-		mv "$LOG_BASE/BUILD-$CONFIG" "$LOG_BASE/OK-$CONFIG"
-	else
-		mv "$LOG_BASE/BUILD-$CONFIG" "$LOG_BASE/FAIL-$CONFIG"
-		[ -n "$keep" ] || exit $RC
-	fi
+for STAGE in config build summary; do
+	for CONFIG in "$@" ; do
+		O="$O_BASE/$CONFIG"
+		CORE=${CONFIG/*-/}
+		export CROSS_COMPILE=$(readlink -f "toolchains/build-$CORE/root/bin/xtensa-$CORE-elf-")
+		case $STAGE in
+			config)
+				[ -z "$force" ] || rm -rf "$O"
+				mkdir -p "$O"
+				[ -n "$reconfigure" ] && template="$CONFIG"
+				if [ -n "$template" ] ; then
+					[ -f "$template" ] && cp "$template" "$O/.config" || \
+						make -C "$SRC" O="$O" "${pass_args[@]}" "$template"
+					[ -n "$interactive" ] && make -C "$SRC" O="$O" menuconfig
+					cp "$O/.config" "$CONFIG"
+				else
+					[ -f "$O/.config" ] || cp "$CONFIG" "$O/.config"
+					make -C "$SRC" O="$O" oldconfig
+				fi
+				;;
+			build)
+				[ -z "$config_only" ] || continue
+				make -C "$SRC" ${make_args[@]} O="$O" "${pass_args[@]}" ${make_target[@]} 2>&1 | \
+					tee "$O/build.log" "$LOG_BASE/BUILD-$CONFIG"
+				RC=${PIPESTATUS[0]}
+				if [ $RC = 0 ] ; then
+					mv "$LOG_BASE/BUILD-$CONFIG" "$LOG_BASE/OK-$CONFIG"
+					RESULTS[$CONFIG]=OK
+				else
+					mv "$LOG_BASE/BUILD-$CONFIG" "$LOG_BASE/FAIL-$CONFIG"
+					RESULTS[$CONFIG]=FAILED
+					[ -n "$keep" ] || exit $RC
+				fi
+				;;
+			summary)
+				echo $CONFIG: ${RESULTS[$CONFIG]}
+				;;
+		esac
+	done
 done

@@ -59,7 +59,16 @@ qemu_args=(["sim"]="-M sim -semihosting -serial mon:stdio ${disk:+-append \"cons
            ["iss"]="-M sim -semihosting -serial mon:stdio ${disk:+-append \"console=ttyS0 root=/dev/simdisk0 memmap=128M@0 simdisk.filename=${disk}\"}"
            ["lx60"]="-M lx60 -serial mon:stdio -net tap,ifname=`cat interface`,script=no,downscript=no -net nic,model=open_eth"
            ["kc705"]="-M kc705 -serial mon:stdio -net tap,ifname=`cat interface`,script=no,downscript=no -net nic,model=open_eth -m 1G"
-           ["kc705_nommu"]="-M kc705-nommu -serial mon:stdio -net tap,ifname=`cat interface`,script=no,downscript=no -net nic,model=open_eth -m 256M")
+           ["kc705_nommu"]="-M kc705-nommu -serial mon:stdio -net tap,ifname=`cat interface`,script=no,downscript=no -net nic,model=open_eth -m 256M"
+           ["virt"]="-M virt -m 2G -semihosting -serial stdio \
+                   -device virtio-blk-pci,drive=vd0 -drive file=${disk:-$HOME/ws/tensilica/buildroot/build-xtensa-virt-dc233c/images/rootfs.ext2},format=raw,id=vd0 \
+                   -device virtio-rng-pci \
+                   -device virtio-gpu-pci,edid=true \
+                   -device virtio-keyboard-pci \
+                   -device virtio-mouse-pci \
+                   -net tap,ifname=`cat interface`,script=no,downscript=no -net nic,model=virtio-net-pci \
+                   -device AC97,audiodev=audio1 -audiodev alsa,id=audio1 -vnc :0 \
+                   -append \"console=ttyS0,115200n8 debug root=/dev/vda ip=dhcp\"")
 
 O_BASE=builds
 

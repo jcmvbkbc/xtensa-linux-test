@@ -31,6 +31,10 @@ while : ; do
 			expect_script="$2"
 			shift 2
 			;;
+		-d|--disk)
+			disk="$2"
+			shift 2
+			;;
 		--)
 			shift
 			break
@@ -51,8 +55,8 @@ for QEMU_BIN in qemu-system-xtensa qemu-system-xtensaeb ; do
 	done
 done
 
-qemu_args=(["sim"]="-M sim -semihosting -serial mon:stdio"
-           ["iss"]="-M sim -semihosting -serial mon:stdio"
+qemu_args=(["sim"]="-M sim -semihosting -serial mon:stdio ${disk:+-append \"console=ttyS0 root=/dev/simdisk0 memmap=128M@0 simdisk.filename=${disk}\"}"
+           ["iss"]="-M sim -semihosting -serial mon:stdio ${disk:+-append \"console=ttyS0 root=/dev/simdisk0 memmap=128M@0 simdisk.filename=${disk}\"}"
            ["lx60"]="-M lx60 -serial mon:stdio -net tap,ifname=`cat interface`,script=no,downscript=no -net nic,model=open_eth"
            ["kc705"]="-M kc705 -serial mon:stdio -net tap,ifname=`cat interface`,script=no,downscript=no -net nic,model=open_eth -m 1G")
 

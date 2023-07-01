@@ -51,11 +51,12 @@ for QEMU_BIN in qemu-system-xtensa qemu-system-xtensaeb ; do
 	done
 done
 
-qemu_args=(["sim"]="-semihosting -serial null"
-           ["lx60"]="-serial mon:stdio -net tap,ifname=`cat interface`,script=no,downscript=no -net nic,model=open_eth"
-           ["kc705"]="-serial mon:stdio -net tap,ifname=`cat interface`,script=no,downscript=no -net nic,model=open_eth -m 1G")
+qemu_args=(["sim"]="-M sim -semihosting -serial mon:stdio"
+           ["iss"]="-M sim -semihosting -serial mon:stdio"
+           ["lx60"]="-M lx60 -serial mon:stdio -net tap,ifname=`cat interface`,script=no,downscript=no -net nic,model=open_eth"
+           ["kc705"]="-M kc705 -serial mon:stdio -net tap,ifname=`cat interface`,script=no,downscript=no -net nic,model=open_eth -m 1G")
 
-O_BASE=$(readlink -f builds)
+O_BASE=builds
 
 for CONFIG in "$@" ; do
 	O="$O_BASE/$CONFIG"
@@ -65,6 +66,6 @@ for CONFIG in "$@" ; do
 	BASE_CONFIG=${BASE_CONFIG%-$MACHINE}
 	EXPECT_DEFAULT=expect-${BASE_CONFIG/*-/}
 	[ -f ${EXPECT_DEFAULT} ] || EXPECT_DEFAULT=expect-default
-	expect -c "spawn \"${qemu[$CORE]}\" -cpu $CORE -M $MACHINE -monitor null -nographic ${qemu_args[$MACHINE]} -kernel \"$O/arch/xtensa/boot/Image.elf\"" \
+	expect -c "spawn \"${qemu[$CORE]}\" -cpu $CORE -monitor null -nographic ${qemu_args[$MACHINE]} -kernel \"$O/arch/xtensa/boot/Image.elf\"" \
 		"${expect_script:-$EXPECT_DEFAULT}" || [ -n "$keep" ]
 done

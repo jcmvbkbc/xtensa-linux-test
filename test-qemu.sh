@@ -58,7 +58,8 @@ done
 qemu_args=(["sim"]="-M sim -semihosting -serial mon:stdio ${disk:+-append \"console=ttyS0 root=/dev/simdisk0 memmap=128M@0 simdisk.filename=${disk}\"}"
            ["iss"]="-M sim -semihosting -serial mon:stdio ${disk:+-append \"console=ttyS0 root=/dev/simdisk0 memmap=128M@0 simdisk.filename=${disk}\"}"
            ["lx60"]="-M lx60 -serial mon:stdio -net tap,ifname=`cat interface`,script=no,downscript=no -net nic,model=open_eth"
-           ["kc705"]="-M kc705 -serial mon:stdio -net tap,ifname=`cat interface`,script=no,downscript=no -net nic,model=open_eth -m 1G")
+           ["kc705"]="-M kc705 -serial mon:stdio -net tap,ifname=`cat interface`,script=no,downscript=no -net nic,model=open_eth -m 1G"
+           ["kc705_nommu"]="-M kc705-nommu -serial mon:stdio -net tap,ifname=`cat interface`,script=no,downscript=no -net nic,model=open_eth -m 256M")
 
 O_BASE=builds
 
